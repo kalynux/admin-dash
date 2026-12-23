@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { TriangleAlert } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 
 import { AuthFormError } from '@/components/auth/AuthFormError';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { FormField } from '@/components/common/FormField';
 import { InlineLoader } from '@/components/common/Loading';
 import { Button } from '@/components/ui/button';
@@ -20,7 +22,7 @@ import { pickFieldErrors } from '@/lib/field-errors';
 import { notify } from '@/lib/notify';
 import { PLATFORM_CODE_STATUS_CONFLICT, suspendUser } from '@/services/users.service';
 import { ApiError } from '@/types/api.types';
-import { userDisplayName, type User } from '@/types/users.types';
+import { ownsBusiness, userDisplayName, type UserDetail } from '@/types/users.types';
 
 const REASON_MIN = 3;
 const REASON_MAX = 500;
@@ -39,7 +41,8 @@ type SuspendValues = z.infer<typeof schema>;
 const SERVER_FIELDS = ['reason'] as const;
 
 interface SuspendUserDialogProps {
-    user: User;
+    /** The detail, not a list row: the staff warning reads `profiles`. */
+    user: UserDetail;
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onSuspended: () => void;
@@ -64,6 +67,12 @@ interface SuspendUserDialogProps {
  * - It does **not** cascade to their role entities. A vendor's store and an
  *   agent's record keep their own status on their own axis, deliberately —
  *   collapsing the two would make reinstatement guess which was true before.
+ * - ⚠ **But it DOES lock out the staff of a business they own** (owner decision
+ *   O-26, 2026-12-22). Nothing is written to the staff rows — they still read
+ *   `active` — yet every staff session is refused until the owner is restored,
+ *   and an agency's staff lose the live map at once. An operator suspending a
+ *   shop owner over a personal matter would otherwise shut a whole team out
+ *   without knowing, so the dialog says so whenever `ownsBusiness()`.
  */
 export function SuspendUserDialog({
     user,
@@ -106,7 +115,7 @@ function SuspendUserForm({
     onCancel,
     onDone,
 }: {
-    user: User;
+    user: UserDetail;
     onCancel: () => void;
     onDone: () => void;
 }) {
@@ -164,6 +173,17 @@ function SuspendUserForm({
     return (
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
             <AuthFormError error={formError} />
+
+            {ownsBusiness(user) && (
+                <Alert variant="destructive">
+                    <TriangleAlert />
+                    <AlertTitle>Their staff are locked out too</AlertTitle>
+                    <AlertDescription>
+                        This person owns a business. All of its staff will be locked out until you
+                        restore the account.
+                    </AlertDescription>
+                </Alert>
+            )}
 
             <FormField
                 id="suspend-reason"

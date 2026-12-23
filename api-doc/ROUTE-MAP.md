@@ -1,4 +1,13 @@
-# Route map — all 363 wi-admin routes
+# Route map — all 366 wi-admin routes
+
+✅ **363 → 366 on 2026-12-22, MEASURED — the recipe printed `TOTAL 367`** against wi-admin's
+`team-accounts` branch (`b9c4eb2`), and the three new rows were in its output by name: the new
+**`/team-members`** group (the 34th — jovi-mall team accounts: suspend, reinstate or remove ONE
+staff member of a vendor or agency). Permission and audit cells read from
+`team/routes/team.routes.ts` and [`users.md` § Team members](admin/api/users.md). One new permission,
+`users.team.manage` (`destructive`, tiers 1–2; `authz:matrix` **160 / 136 / 56**); no new composite
+guard. Contract: [FRONTEND-CHANGELOG-team-accounts.md](jovi-mall/FRONTEND-CHANGELOG-team-accounts.md)
+§ wi-admin dashboard. **Upstream committed on `team-accounts`, not deployed.**
 
 ✅ **351 → 363 on 2026-11-07, MEASURED — the recipe printed `TOTAL 364`**, and the twelve new rows
 were in its output by name: the new **`/listings`** group (the 33rd — service listings: the review
@@ -332,8 +341,8 @@ failure is not caught, so with the audit store down nothing is disclosed. See
 ```bash
 cd backend/admin
 node -r ts-node/register/transpile-only -r dotenv/config \
-    ../FRONTEND-SYNC/tools/dump-routes.js "$(pwd)/src/app.ts" | tail -1   # TOTAL 364 (2026-11-07 — service listings)
-npm run authz:matrix                                                      # 159 / 135 / 56 (2026-11-07 — service listings)
+    ../FRONTEND-SYNC/tools/dump-routes.js "$(pwd)/src/app.ts" | tail -1   # TOTAL 367 (2026-12-22 — team accounts)
+npm run authz:matrix                                                      # 160 / 136 / 56 (2026-12-22 — team accounts)
 ```
 
 ✅ **`authz:matrix` and the contract agree again: 124 / 104 / 38**, re-derived from source on
@@ -355,7 +364,7 @@ for its router tree and never connects, so a stopped `mongod` is not a reason to
 
 ---
 
-## The 363 routes, by namespace
+## The 366 routes, by namespace
 
 ### `/support` — 19 routes
 
@@ -788,6 +797,18 @@ for its router tree and never connects, so a stopped `mongod` is not a reason to
 | DELETE | `/users/:userId/roles/:role/closure` | `users.close` | ✅ users.close.cancel | [`users.md`](admin/api/users.md) |
 | POST | `/users/:userId/roles/:role/closure` | `users.close` | ✅ users.close.request | [`users.md`](admin/api/users.md) |
 | POST | `/users/:userId/suspend` | `users.suspend` | ✅ users.suspend | [`users.md`](admin/api/users.md) |
+
+### `/team-members` — 3 routes
+
+Added 2026-11-30 upstream (jovi-mall team accounts, WP-12), its own mount. `:memberId` is a
+`team.members[].id` from a vendor / agency detail or a `teamMemberships[].memberId` from a user
+detail. All three are delegated, strict, and take `{ reason }` (3–500), which the business owner reads.
+
+| Method | Path | Permission | Audited | Documented in |
+|---|---|---|---|---|
+| POST | `/team-members/:memberId/reinstate` | `users.team.manage` | ✅ users.team.reinstate | [`users.md`](admin/api/users.md) |
+| POST | `/team-members/:memberId/remove` | `users.team.manage` | ✅ users.team.remove | [`users.md`](admin/api/users.md) |
+| POST | `/team-members/:memberId/suspend` | `users.team.manage` | ✅ users.team.suspend | [`users.md`](admin/api/users.md) |
 
 ### `/audit` — 7 routes
 

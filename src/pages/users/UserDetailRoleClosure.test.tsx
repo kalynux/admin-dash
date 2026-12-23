@@ -15,7 +15,12 @@ import { Route, Routes } from 'react-router-dom';
 
 import { notify } from '@/lib/notify';
 import { UserDetail } from '@/pages/users/UserDetail';
-import { adminFixture, auditMetaFixture, userDetailFixture } from '@/test/fixtures';
+import {
+    adminFixture,
+    auditMetaFixture,
+    roleProfileFixture,
+    userDetailFixture,
+} from '@/test/fixtures';
 import {
     errorResponse,
     renderWithProviders,
@@ -237,6 +242,32 @@ describe('refusals, by details.platformCode', () => {
         expect(within(dialog).getByText('a_new_blocker')).toBeInTheDocument();
         // Not retried into the same refusal.
         expect(within(dialog).getByRole('button', { name: /send closure request/i })).toBeDisabled();
+    });
+
+    it('words the team_members blocker and links it to the business’s Team tab (O-21)', async () => {
+        const SHOP_ID = '665f1c2a9b3e4a91c7d2e5f9';
+        stub({
+            record: userDetailFixture({
+                roles: ['customer', 'vendor'],
+                profiles: [
+                    roleProfileFixture(),
+                    roleProfileFixture({ role: 'vendor', id: SHOP_ID, name: 'Mama Ngozi Store' }),
+                ],
+            }),
+            extra: refuse(422, 'ROLE_CLOSURE_BLOCKED', {
+                blockers: [{ code: 'team_members', count: 3 }],
+            }),
+        });
+        detail(['users.read', 'users.close']);
+
+        // The vendor is the second role, so `submit('agent')` picks its button.
+        const dialog = await submit('agent');
+        expect(await within(dialog).findByText(/staff still on the business’s team/i)).toBeInTheDocument();
+        expect(within(dialog).getByText(/· 3/)).toBeInTheDocument();
+        expect(within(dialog).getByRole('link', { name: 'Open the team' })).toHaveAttribute(
+            'href',
+            `/dashboard/vendors/${SHOP_ID}`,
+        );
     });
 
     it('still says it is blocked when the blockers did not arrive', async () => {

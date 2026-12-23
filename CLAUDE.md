@@ -238,6 +238,40 @@ again; it now reads digits. No route or permission moved (`TOTAL 364`, 159 / 135
 carries `FRONTEND-CHANGELOG-listing-reviews-saves-referrals.md` (listing reviews, provider referral rewards) — **not
 mirrored or built here**, and the README was not re-copied because it links it.
 
+✅ **Team accounts built 2026-12-22 — a vendor's or agency's STAFF, the 34th route group (`/team-members`,
+3 routes) and `users.team.manage`.** Contract: the *wi-admin dashboard* section (items 1–7) of
+[FRONTEND-CHANGELOG-team-accounts.md](api-doc/jovi-mall/FRONTEND-CHANGELOG-team-accounts.md) (a jovi-mall page,
+mirrored with a banner) · `users.md` § Team members · `vendors.md` § The `team` block. `vendors.md`, `agencies.md`,
+`billing.md`, `permissions.md`, `errors.md` and `audit.md` re-copied from wi-admin's **`team-accounts` branch
+(`b9c4eb2`)** (`audit.md`'s Phase 5 link re-neutralised by hand; `users.md` was already current). **Upstream committed
+on that branch; wi-admin and jovi-mall deployed by 2026-12-23 (the owner's word, not checked from here); this
+dashboard has never called those routes live.** Shapes come from wi-admin's
+`team/read-models/team.dto.ts`; the rules are in [`team.types.ts`](src/types/team.types.ts), the three verbs in
+`team.service.ts`, the UI in `components/team/`. **Team tab** on vendor and agency detail (`TeamPanel`, on the
+record's own read, so **Support sees the roster**): seats against the plan's limit, members with roles, location
+scope, suspension and — on an invitation — the **invited address** (O-23). ⚠ **`seatLimit: null` is NO ACTIVE PLAN,
+never unlimited**; `seatsUsed > seatLimit` is a real state after a downgrade. ⚠ **`team` / `teamMemberships` are
+optional** (an older wi-admin omits them): absent reads *not reported*, never *no staff*. **Verbs** (`TeamMemberActions`
++ `TeamMemberActionDialog`, `{ reason }` 3–500, **the owner reads it** and the field says so): ⛔ **absent without
+`users.team.manage`** (tiers 1–2), and ⛔ **Reinstate only when `suspendedReason === 'admin'`** (`null` is not
+`admin`); invitations get no verb — both perturbation-tested. `TEAM_MEMBER_STATUS_CONFLICT` / a 404 / a 502-503 close
+and re-read; `TEAM_SEAT_LIMIT_REACHED` stays open with `details.limit` / `used`. Every verb re-reads the detail.
+🔴 **O-26: "Owner suspended — staff locked out"** sits beside the Team title while the OWNER's account is suspended —
+and the members still read *Active* (nothing is written to their rows), which the panel explains. Vendor: from
+`account.status`. ⚠ **The agency detail carries no owner account**, so `AgencyTeamTab` reads `GET /users/:userId` —
+only with `users.read`, only once the tab opens, and a missing or failed read is `null` = *not known*, which shows
+nothing (tested). The suspend dialog's own staff warning (`ownsBusiness()`) was built earlier the same day.
+**User detail**: `teamMemberships[]` → **Works as staff** (`TeamMembershipsPanel`, hidden when empty), each business
+linked to its Team tab, the same verbs. ⚠ **The tab hand-off is router STATE, `{ tab: 'team' }`** (`TEAM_TAB_STATE`,
+`initialTabFromState`), never the URL — those pages keep their tab out of the address on purpose. **Plans**:
+`limits.maxTeamMembers` on `PlanLimitsPanel` (*Staff seats*, `0` = *No staff*, absent = *Not reported*) and in
+`PlanFormDialog` — ⚠ **never `null`, never on an agent plan, and on an edit sent ONLY when it changed**, because
+saving it re-tiers every subscriber (perturbation-tested); an empty box means *leave it alone*. **Role closure**: the
+`team_members` blocker is worded and links to the business's Team tab. `users.team.{suspend,reinstate,remove}` joined
+`USER_AUDIT_ACTIONS` (they target the staff member's account). The three `TEAM_*` codes are platform-only (copy in
+both `error-platform.ts`; `error-catalog.test.ts` now pins 29). Measured: `dump-routes.js` **`TOTAL 367` = 366
+routes**, `authz:matrix` **160 / 136 / 56**; no new composite guard.
+
 ✅ **BR-032 and BR-033 answered 2026-11-01 and built the same day — the permission guard is GREEN
 again, and a cancel now says what its refund did.** Reply:
 [RESPONSE-2026-11-01-BR-032-033.md](api-doc/admin/dashboard/backend-requests/RESPONSE-2026-11-01-BR-032-033.md).

@@ -170,8 +170,10 @@ describe('the tier fixtures match the documented levels', () => {
         // Support holds `read` and `partners.decide`, Admin everything but the settings.
         // ⚠ **153 / 129 / 51 → 159 / 135 / 56 on 2026-11-07**: six `catalog.listings.*`
         // names — five every tier, the refund (`financial`) tiers 1–2.
-        expect(TIER_1_PERMISSIONS.length).toBe(159);
-        expect(TIER_2_PERMISSIONS.length).toBe(135);
+        // ⚠ **159 / 135 / 56 → 160 / 136 / 56 on 2026-12-22**: `users.team.manage` (team
+        // accounts) — `destructive`, tiers 1–2, never Support.
+        expect(TIER_1_PERMISSIONS.length).toBe(160);
+        expect(TIER_2_PERMISSIONS.length).toBe(136);
         expect(TIER_3_PERMISSIONS.length).toBe(56);
     });
 

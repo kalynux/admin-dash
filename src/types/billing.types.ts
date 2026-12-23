@@ -64,6 +64,14 @@ export interface PlanLimits {
     maxCodPool: number | null;
     /** A flag, not a cap. */
     liveTrackingEnabled: boolean | null;
+    /**
+     * Vendor + agency STAFF seats (team accounts, 2026-11): active + suspended members plus
+     * unexpired invitations; the owner is not counted. ⚠ **The one limit that is never
+     * `null`, and `0` means "no staff"** — there is no unlimited (a row written before the
+     * field existed reports `0`). Ignored on agent plans (seeded `0`). Optional on the type
+     * because an older wi-admin omits it, and absent must read as "not reported", not `0`.
+     */
+    maxTeamMembers?: number;
 }
 
 export interface Plan {
@@ -228,6 +236,12 @@ export interface CreatePlanBody {
      */
     maxCodPool?: number | null;
     liveTrackingEnabled?: boolean;
+    /**
+     * Integer ≥ 0, ⚠ **not nullable** (`null` is a `400`); omitted on a create → jovi-mall's `0`.
+     * Editing it on an existing plan RE-TIERS every subscriber within a second, so
+     * `PlanFormDialog` sends it only when it changed, and never on an agent plan.
+     */
+    maxTeamMembers?: number;
     isActive?: boolean;
     sortOrder?: number;
 }

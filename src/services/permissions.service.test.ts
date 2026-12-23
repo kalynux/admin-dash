@@ -23,8 +23,9 @@ describe('fetchMyPermissions', () => {
         expect(calls[0].url).toContain('/permissions/me');
         expect(result.tier).toBe(2);
         expect(result.tierLabel).toBe('Admin');
-        // 135 since the six `catalog.listings.*` names (2026-11-07).
-        expect(result.permissions).toHaveLength(135);
+        // 136 since `users.team.manage` (2026-12-22); 135 since the six
+        // `catalog.listings.*` names (2026-11-07).
+        expect(result.permissions).toHaveLength(136);
     });
 
     it('sends no CSRF header — it is a safe method', () => {
@@ -55,6 +56,7 @@ describe('the flags this service deliberately does not set', () => {
         // 136 since the `reviews` family and `money.earnings.pause` (2026-10-05);
         // 132 since `money.splits.read`; 131 since the `catalog` family and
         // 144 since `agencies.claims.charge` (2026-10-25);
+        // 160 since `users.team.manage` (2026-12-22);
         // 159 since the six `catalog.listings.*` names (2026-11-07);
         // 153 since the `referrals` family (2026-11-02);
         // 149 since the `bookings` family (2026-10-27);
@@ -64,7 +66,7 @@ describe('the flags this service deliberately does not set', () => {
         // pair (2026-09-30); 125 since `money.statements.send` (2026-09-27);
         // 124 from the 2026-09-22 re-derivation, which added
         // the two ADR-024 `triage` names and `users.bot_memory.reset`.
-        expect(result.permissions).toHaveLength(159);
+        expect(result.permissions).toHaveLength(160);
     });
 
     it('lets a scoped session announce itself rather than swallowing the refusal', async () => {

@@ -25,6 +25,7 @@ import { ResetBotMemoryDialog } from '@/components/users/ResetBotMemoryDialog';
 import { RestoreUserDialog } from '@/components/users/RestoreUserDialog';
 import { RoleClosureRequestsPanel } from '@/components/users/RoleClosureRequestsPanel';
 import { RoleProfilesPanel } from '@/components/users/RoleProfilesPanel';
+import { TeamMembershipsPanel } from '@/components/team/TeamMembershipsPanel';
 import {
     SendCredentialLinkDialog,
     type CredentialLinkKind,
@@ -554,6 +555,18 @@ function UserDetailScreen({ userId }: { userId: string }) {
                                 </Can>
                             );
                         }}
+                    />
+
+                    {/*
+                      The businesses this person works in AS STAFF (team accounts). Not a
+                      role, so not above. A verb writes a `users.team.*` row against this
+                      account, which is why it reconciles the trail as well as the record.
+                    */}
+                    <TeamMembershipsPanel
+                        memberships={record.teamMemberships}
+                        personName={userDisplayName(record)}
+                        timeZone={timeZone}
+                        onChanged={reconcile}
                     />
 
                     <RoleClosureRequestsPanel

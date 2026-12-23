@@ -24,6 +24,10 @@ import type { Plan } from '@/types/billing.types';
  *   value moves nobody. So it is shown as stored, marked unused, and neither
  *   `null` nor `0` is read as closing cash on delivery — that reading is now false.
  *
+ * - **`maxTeamMembers` is never `null`, and `0` means no staff** (team accounts, 2026-11) —
+ *   there is no unlimited. Vendor and agency plans only; ignored on an agent plan. An older
+ *   wi-admin omits it, which reads as *not reported*, never as `0`.
+ *
  * ── Half of these are null on any given plan, by design ───────────────────────
  * One billing engine serves vendors, agencies and agents, and a plan's `role`
  * decides which limits it carries. A vendor tier leaves the delivery limits null;
@@ -121,6 +125,27 @@ export function PlanLimitsPanel({ plan }: { plan: Plan }) {
                         )}
                         <Badge variant="outline">Not used since 2026-10-02</Badge>
                     </span>
+                )}
+            </Definition>
+
+            <Definition
+                label="Staff seats"
+                hint={
+                    <InfoHint label="About staff seats">
+                        How many team members a subscriber may have: active and suspended staff
+                        plus invitations not yet expired. The owner is not counted.{' '}
+                        <strong>0 means no staff</strong> — there is no unlimited.
+                    </InfoHint>
+                }
+            >
+                {role === 'agent' ? (
+                    <NotApplicable>Not part of an agent plan</NotApplicable>
+                ) : limits.maxTeamMembers === undefined ? (
+                    <NotSet>Not reported by this service</NotSet>
+                ) : limits.maxTeamMembers === 0 ? (
+                    'No staff'
+                ) : (
+                    formatCount(limits.maxTeamMembers)
                 )}
             </Definition>
 

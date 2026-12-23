@@ -553,6 +553,19 @@ const platform = {
     LISTING_REVEAL_ALREADY_REFUNDED: 'This unlock was already refunded. A refund is made once per unlock.',
     LISTING_REVEAL_BLOCK_EXISTS: 'This customer is already blocked on this listing.',
     LISTING_REVEAL_BLOCK_NOT_FOUND: 'This customer is not blocked on this listing, so there is nothing to lift.',
+
+    // ─── Team accounts (2026-11-30 upstream, built 2026-12-22) ───────────────
+    /*
+      `/team-members/:memberId/*`. The dialog re-reads the business on the status
+      conflict; this is the sentence anything else shows. ⚠ On a reinstate the
+      conflict usually means the suspension is the OWNER's or the PLAN's, which an
+      administrator may not lift — so the copy names that as well as a race.
+    */
+    TEAM_MEMBER_STATUS_CONFLICT:
+        'This staff member is no longer in a state this action applies to — someone changed them while this was open, or their suspension is the owner’s or the plan’s, which an administrator cannot lift.',
+    TEAM_SEAT_LIMIT_REACHED:
+        'The business is at its plan’s staff limit, so this person cannot come back until a seat frees up or the plan allows more.',
+    TEAM_MEMBER_NOT_FOUND: 'The platform has no such staff member any more.',
 };
 
 export default platform;

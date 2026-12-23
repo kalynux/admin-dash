@@ -25,6 +25,7 @@
 import { partyName } from '@/lib/party';
 import type { ActorStamp } from '@/types/actor.types';
 import type { CodRestriction } from '@/types/cod-restriction.types';
+import type { TeamMembership } from '@/types/team.types';
 
 /**
  * The four roles a `users` row may hold.
@@ -207,10 +208,37 @@ export function customerCodRestriction(
     return profile.codRestriction;
 }
 
+/**
+ * Does this person own a vendor or an agency — so suspending them also locks
+ * out that business's staff?
+ *
+ * Owner decision O-26 (`users.md` § `POST /users/:userId/suspend`, jovi-mall
+ * `FRONTEND-CHANGELOG-team-accounts.md` § wi-admin dashboard, item 7): while
+ * the owner's account is suspended, every staff session of the business is
+ * refused, and an agency's staff lose the live map at once. Nothing is written
+ * to the staff rows; restoring the owner brings the whole team back.
+ *
+ * ⚠ **A `missing` entry does not count**: there is no business behind it, so
+ * there is no team to lock out. Staff never appear in `profiles` (they hold no
+ * `vendor` / `agency` role), so this cannot mistake a staff member for an owner.
+ */
+export function ownsBusiness(user: Pick<UserDetail, 'profiles'>): boolean {
+    return user.profiles.some(
+        (entry) => (entry.role === 'vendor' || entry.role === 'agency') && !isMissingProfile(entry),
+    );
+}
+
 /** `GET /users/:userId` — every list field, plus one entry per role held. */
 export interface UserDetail extends User {
     /** In `roles` order. A role outside the four known ones is skipped, not faked. */
     profiles: UserProfile[];
+    /**
+     * The vendor / agency businesses this person works in AS STAFF (team accounts,
+     * 2026-11-30 upstream) — `active` and `suspended` seats only, `[]` for almost everyone.
+     * Staff hold no `vendor` / `agency` role, so `profiles` cannot show this. ⚠ Optional: an
+     * older wi-admin omits the key, and the panel is then not rendered at all.
+     */
+    teamMemberships?: TeamMembership[];
 }
 
 /**
@@ -613,6 +641,12 @@ export const ROLE_CLOSURE_BLOCKER_LABELS: Record<string, { what: string; settle:
         what: 'Deposits awaiting the agency',
         settle: 'The agency confirms or rejects them',
     },
+    // 2026-11-30 (team accounts, O-21): vendor and agency only. `count` is active + suspended
+    // staff + live invitations. The dialog links it to the business's Team tab.
+    team_members: {
+        what: 'Staff still on the business’s team (members and live invitations)',
+        settle: 'The owner removes them, or an administrator removes each member from the business’s Team tab',
+    },
 };
 
 /**
@@ -683,7 +717,8 @@ export const USER_MAX_RANGE_DAYS = 366;
 /**
  * The `users.*` audit actions, for the activity feed's filter.
  *
- * Ten today — `users.cod.restrict` / `users.cod.unrestrict` arrived on
+ * Thirteen today — the three `users.team.*` arrived on 2026-11-30 (team accounts: they target
+ * the STAFF MEMBER's account, with the business as the related target). `users.cod.restrict` / `users.cod.unrestrict` arrived on
  * 2026-10-10 (`backend/admin/src/modules/audit/domain/audit.catalog.ts`); the
  * sixth, `users.bot_memory.reset`, arrived on 2026-09-22 and shares its name
  * with the permission that guards it — the service names several that way —
@@ -704,10 +739,13 @@ export const USER_AUDIT_ACTIONS = [
     'users.close.cancel',
     'users.cod.restrict',
     'users.cod.unrestrict',
+    'users.team.suspend',
+    'users.team.reinstate',
+    'users.team.remove',
 ] as const;
 
 /**
- * How the ten read to a person. Falls back to the raw name for anything new.
+ * How the thirteen read to a person. Falls back to the raw name for anything new.
  *
  * ⚠ `users.cod.unrestrict` is the **only lasting record** of a restriction:
  * jovi-mall erases the restriction, its reason and its author when it is
@@ -733,6 +771,9 @@ export const USER_AUDIT_ACTION_LABELS: Record<string, string> = {
     'users.close.cancel': 'Role closure request withdrawn',
     'users.cod.restrict': 'Cash on delivery restricted',
     'users.cod.unrestrict': 'Cash on delivery restriction lifted',
+    'users.team.suspend': 'Suspended as a business’s staff member',
+    'users.team.reinstate': 'Reinstated as a business’s staff member',
+    'users.team.remove': 'Removed from a business’s team',
 };
 
 // ─── Display helpers ──────────────────────────────────────────────────────────

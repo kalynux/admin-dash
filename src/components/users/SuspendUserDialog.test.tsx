@@ -4,13 +4,24 @@ import userEvent from '@testing-library/user-event';
 
 import { RestoreUserDialog } from '@/components/users/RestoreUserDialog';
 import { SuspendUserDialog } from '@/components/users/SuspendUserDialog';
-import { platformUserFixture, suspendedUserFixture, userFixture } from '@/test/fixtures';
+import {
+    missingRoleProfileFixture,
+    platformUserFixture,
+    roleProfileFixture,
+    suspendedUserFixture,
+    userDetailFixture,
+} from '@/test/fixtures';
+import type { UserDetail } from '@/types/users.types';
 import { errorResponse, renderWithProviders, stubFetch, successResponse } from '@/test/utils';
 
-function openSuspend(onSuspended = vi.fn(), onOpenChange = vi.fn()) {
+function openSuspend(
+    onSuspended = vi.fn(),
+    onOpenChange = vi.fn(),
+    user: UserDetail = userDetailFixture(),
+) {
     renderWithProviders(
         <SuspendUserDialog
-            user={userFixture()}
+            user={user}
             open
             onOpenChange={onOpenChange}
             onSuspended={onSuspended}
@@ -114,6 +125,48 @@ describe('suspending', () => {
         expect(
             screen.getByText(/vendor, agency or agent records are untouched/i),
         ).toBeInTheDocument();
+    });
+});
+
+/**
+ * Owner decision O-26 (users.md § suspend): suspending a vendor or agency OWNER
+ * locks out every staff member of that business until the owner is restored.
+ * The staff rows still read `active`, so nothing else on screen would tell the
+ * operator — the confirmation is the one place it can be said.
+ */
+describe('suspending a business owner', () => {
+    const staffWarning = () =>
+        screen.queryByText(
+            'This person owns a business. All of its staff will be locked out until you restore the account.',
+        );
+    const withProfiles = (...profiles: UserDetail['profiles']) =>
+        openSuspend(vi.fn(), vi.fn(), userDetailFixture({ profiles }));
+
+    it('warns when the person owns a vendor', () => {
+        withProfiles(
+            roleProfileFixture(),
+            roleProfileFixture({ role: 'vendor', id: '665f1c2a9b3e4a91c7d2e5f3', verified: true }),
+        );
+        expect(staffWarning()).toBeInTheDocument();
+    });
+
+    it('warns when the person owns an agency', () => {
+        withProfiles(
+            roleProfileFixture({ role: 'agency', id: '665f1c2a9b3e4a91c7d2e5f4', verified: false }),
+        );
+        expect(staffWarning()).toBeInTheDocument();
+    });
+
+    it('says nothing for a customer and agent, who have no staff', () => {
+        openSuspend();
+        expect(staffWarning()).not.toBeInTheDocument();
+    });
+
+    it('says nothing for a vendor role with no business behind it', () => {
+        // A `missing` entry is a claimed role whose entity does not exist — no
+        // business, so no team to lock out.
+        withProfiles(roleProfileFixture(), missingRoleProfileFixture('vendor'));
+        expect(staffWarning()).not.toBeInTheDocument();
     });
 });
 

@@ -212,7 +212,11 @@ describe('the route total is the sum of its parts', () => {
         // name `catalog.listings.reveal-block` has a HYPHEN, so the permission
         // regexes in this file learned `-` in the same change — before it, that cell
         // matched nothing and was silently skipped.
-        expect(totalDeclared).toBe(363);
+        //
+        // ⚠ 363 → 366 on 2026-12-22, measured (`TOTAL 367`, wi-admin `team-accounts`
+        // at `b9c4eb2`): the new `/team-members` group (the 34th) — suspend, reinstate
+        // and remove one staff member of a vendor or agency, all on `users.team.manage`.
+        expect(totalDeclared).toBe(366);
     });
 });
 

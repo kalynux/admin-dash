@@ -71,6 +71,15 @@ import {
  * a box that saves and changes nothing reads as a lever. It is rendered
  * read-only on agent tiers so an operator who remembers it finds it labelled,
  * and it is **left out of every body** — create and edit alike.
+ *
+ * ── `maxTeamMembers` — staff seats, sent only when it moves (team accounts) ──
+ * Vendor and agency tiers only (ignored on an agent plan, so neither shown nor sent there).
+ * An integer ≥ 0, ⚠ **never `null`** (a `400`) and `0` means *no staff* — there is no
+ * unlimited, so an empty box is not "clear": it means *leave it alone* (on a create, the
+ * platform's default `0` applies). ⚠ **Editing it RE-TIERS every subscriber within a second**
+ * — over a lowered limit pending invitations are cancelled newest first, then the newest
+ * staff suspended (`plan_quota`, never removed); a raised one brings them back oldest first —
+ * so an edit sends it **only when it changed**, and the form says what saving will do.
  */
 
 const CODE_PATTERN = /^[a-z0-9_-]+$/;
@@ -122,6 +131,14 @@ const schema = z.object({
         { message: 'A commission is a percentage between 0 and 100' },
     ),
     maxUnterminatedShipments: clearableNumber,
+    /** `''` = leave alone (never `null`, which is a 400); otherwise a whole number ≥ 0. */
+    maxTeamMembers: z
+        .string()
+        .trim()
+        .refine((value) => value === '' || /^\d+$/.test(value), {
+            message: 'Enter a whole number — 0 means no staff',
+        })
+        .transform((value) => (value === '' ? null : Number(value))),
     liveTrackingEnabled: z.boolean(),
     isActive: z.boolean(),
 });
@@ -209,6 +226,7 @@ function PlanForm({
             ),
             commissionPercent: numberField(plan?.limits.commissionPercent),
             maxUnterminatedShipments: numberField(plan?.limits.maxUnterminatedShipments),
+            maxTeamMembers: numberField(plan?.limits.maxTeamMembers),
             liveTrackingEnabled: plan?.limits.liveTrackingEnabled ?? false,
             isActive: plan?.isActive ?? true,
         },
@@ -220,9 +238,17 @@ function PlanForm({
     const role = useWatch({ control, name: 'role' });
     const liveTrackingEnabled = useWatch({ control, name: 'liveTrackingEnabled' });
     const isActive = useWatch({ control, name: 'isActive' });
+    const teamSeatsDraft = useWatch({ control, name: 'maxTeamMembers' });
 
     const isAgentPlan = (plan?.role ?? role) === 'agent';
     const storedCodPool = plan?.limits.maxCodPool ?? null;
+    /** What the plan holds now — `undefined` against an older wi-admin, or on a create. */
+    const storedTeamSeats = plan?.limits.maxTeamMembers;
+    const teamSeatsDraftNumber = /^\d+$/.test((teamSeatsDraft ?? '').trim())
+        ? Number((teamSeatsDraft ?? '').trim())
+        : null;
+    const teamSeatsWillRetier =
+        editing && teamSeatsDraftNumber !== null && teamSeatsDraftNumber !== storedTeamSeats;
 
     async function onSubmit(values: PlanFormOutput) {
         setFormError(null);
@@ -244,6 +270,16 @@ function PlanForm({
             isActive: values.isActive,
         };
 
+        /*
+         * Staff seats: never on an agent tier, never `null`, and on an edit only when the
+         * value moved — saving it re-tiers every subscriber. See the header.
+         */
+        const sendTeamSeats =
+            !isAgentPlan &&
+            values.maxTeamMembers !== null &&
+            (!plan || values.maxTeamMembers !== storedTeamSeats);
+        const teamSeats = sendTeamSeats ? { maxTeamMembers: values.maxTeamMembers as number } : {};
+
         try {
             if (plan) {
                 const body: UpdatePlanBody = {
@@ -252,6 +288,7 @@ function PlanForm({
                     termDays: values.termDays,
                     creditAllowance: values.creditAllowance,
                     ...limits,
+                    ...teamSeats,
                     // `role` and `code` are refused by the schema — never sent.
                     ...(values.currency ? { currency: values.currency } : {}),
                 };
@@ -266,6 +303,7 @@ function PlanForm({
                     termDays: values.termDays,
                     creditAllowance: values.creditAllowance,
                     ...limits,
+                    ...teamSeats,
                     ...(values.currency ? { currency: values.currency } : {}),
                 };
                 const result = await createPlan(body);
@@ -470,6 +508,46 @@ function PlanForm({
                         Delivery tiers only. Empty means not limited.
                     </p>
                 </div>
+
+                {!isAgentPlan ? (
+                    <div className="space-y-2">
+                        <Label htmlFor="plan-team-seats" className="flex items-center gap-1">
+                            Staff seats
+                            <InfoHint label="About staff seats">
+                                How many team members a subscriber may have: active and suspended
+                                staff plus invitations not yet expired; the owner is not counted.{' '}
+                                <strong>0 means no staff</strong> — there is no unlimited.
+                            </InfoHint>
+                        </Label>
+                        <Input
+                            id="plan-team-seats"
+                            inputMode="numeric"
+                            aria-describedby="plan-team-seats-note"
+                            {...register('maxTeamMembers')}
+                        />
+                        {errors.maxTeamMembers ? (
+                            <p className="text-destructive text-sm">
+                                {errors.maxTeamMembers.message}
+                            </p>
+                        ) : teamSeatsWillRetier ? (
+                            <p
+                                id="plan-team-seats-note"
+                                role="status"
+                                className="text-warning text-xs font-medium"
+                            >
+                                Saving re-tiers every subscriber at once: over a lower limit their
+                                newest invitations are cancelled, then their newest staff suspended
+                                (never removed); a higher one brings those staff back.
+                            </p>
+                        ) : (
+                            <p id="plan-team-seats-note" className="text-muted-foreground text-xs">
+                                {editing
+                                    ? '0 means no staff. Empty leaves it as it is.'
+                                    : '0 means no staff. Empty means 0.'}
+                            </p>
+                        )}
+                    </div>
+                ) : null}
 
                 {isAgentPlan ? (
                     <div className="space-y-2">

@@ -22,7 +22,14 @@ import type { AdminTier } from '@/types/auth.types';
 // ─── The catalogue ────────────────────────────────────────────────────────────
 
 /**
- * All 159 permissions, `family.resource.action`, in the doc's own family order.
+ * All 160 permissions, `family.resource.action`, in the doc's own family order.
+ *
+ * The 160th is **`users.team.manage`** (2026-11-30 upstream, built here 2026-12-22 —
+ * jovi-mall's team accounts, `users.md` § Team members): suspend, reinstate or remove ONE
+ * staff member of a vendor or agency business, on `/team-members/:memberId/*`.
+ * `destructive`, tiers 1–2, refused to Support at boot. Reading a team needs nothing new —
+ * it rides on `vendors.read` / `agencies.read` / `users.read`. 160 / 136 / 56, measured
+ * with `npm run authz:matrix`.
  *
  * The 154th–159th are **service listings** (2026-11-07, in the existing
  * `catalog` family — `listings.md`, `FRONTEND-CHANGELOG-service-listings.md`):
@@ -343,6 +350,10 @@ export const PERMISSION_NAMES = [
     // Switches cash on delivery off for one customer, and back on. Unflagged,
     // tiers 1–2 — Support sees the restriction and cannot change it.
     'users.cod.restrict',
+    // Suspend, reinstate or remove one staff member of a vendor or agency
+    // (team accounts). `destructive`, tiers 1–2 — Support sees the team and
+    // cannot act on it. Reinstate lifts only an ADMINISTRATOR's suspension.
+    'users.team.manage',
     'users.roles.manage', // †
 
     // vendors
@@ -562,14 +573,14 @@ export const PERMISSION_FAMILIES = [
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-/** Any of the 159. Use for what the *server* may send us. */
+/** Any of the 160. Use for what the *server* may send us. */
 export type PermissionName = (typeof PERMISSION_NAMES)[number];
 
 /** One of the four `†`. */
 export type UnroutedPermissionName = (typeof UNROUTED_PERMISSION_NAMES)[number];
 
 /**
- * The 155 that gate a real endpoint — 159 less the four `†`. **Use for what *our code* asks for** — nav
+ * The 156 that gate a real endpoint — 160 less the four `†`. **Use for what *our code* asks for** — nav
  * items, `<Can>`, `RequirePermission` — so that gating a screen on a permission
  * whose endpoint does not exist is a `tsc` error.
  */

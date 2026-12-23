@@ -29,6 +29,7 @@ import { resolvePartyName, type ResolvedPartyName } from '@/lib/party';
 import type { ActorStamp } from '@/types/actor.types';
 import type { ProductCategoryRef } from '@/types/categories.types';
 import type { FileDetail } from '@/types/files.types';
+import type { TeamBlock } from '@/types/team.types';
 
 // ─── Enums ────────────────────────────────────────────────────────────────────
 
@@ -438,6 +439,13 @@ export interface VendorDetail extends Vendor {
     settings: VendorSettings;
     defaultDeliveryAgencyId: string | null;
     counts: VendorCounts;
+    /**
+     * The business's STAFF (jovi-mall team accounts, 2026-11-30 upstream) — seats, the plan's
+     * staff limit and every non-removed member. Read on the same permission as the rest of
+     * the detail. ⚠ **Optional**: a wi-admin older than the team-accounts branch omits the
+     * key, and that must read as "not reported", never as "no staff". See `team.types.ts`.
+     */
+    team?: TeamBlock;
 }
 
 /** Why one listing is off sale. `null` unless the listing is suspended. */

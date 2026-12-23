@@ -240,7 +240,7 @@ describe('the registry parses', () => {
         expect(registry.length).toBeGreaterThanOrEqual(70);
     });
 
-    it('finds exactly ten boot-time codes and twenty-six platform-code-only ones', () => {
+    it('finds exactly ten boot-time codes and twenty-nine platform-code-only ones', () => {
         expect(registry.filter(isBootTime).map((e) => e.code).sort()).toEqual([
             'AUDIT_CATALOG_INVALID',
             'AUDIT_COVERAGE_INCOMPLETE',
@@ -284,6 +284,11 @@ describe('the registry parses', () => {
             'REFUND_PAYOUT_UNAVAILABLE',
             'REFUND_POLICY_OVERRIDE_REQUIRED',
             'REFUND_REQUEST_NOT_FOUND',
+            // Team accounts (2026-11-30 upstream, re-copied 2026-12-22): jovi-mall's
+            // refusals on `/team-members/:memberId/*`, never an `error.code` here.
+            'TEAM_MEMBER_NOT_FOUND',
+            'TEAM_MEMBER_STATUS_CONFLICT',
+            'TEAM_SEAT_LIMIT_REACHED',
             'USER_CHANNEL_UNAVAILABLE',
             'USER_CREDENTIAL_LINK_THROTTLED',
             'USER_LOGIN_LINK_ROLE_UNSUPPORTED',

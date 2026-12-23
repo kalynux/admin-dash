@@ -32,6 +32,7 @@
 import { resolvePartyName, type ResolvedPartyName } from '@/lib/party';
 import type { ActorStamp } from '@/types/actor.types';
 import type { CodRestriction } from '@/types/cod-restriction.types';
+import type { TeamBlock } from '@/types/team.types';
 
 // ─── Enums ────────────────────────────────────────────────────────────────────
 
@@ -327,6 +328,13 @@ export interface AgencyDetail extends Agency {
      * and a restriction leaves it exactly as the agency set it.
      */
     codRestriction?: CodRestriction | null;
+    /**
+     * The agency's STAFF — dispatchers, warehouse clerks… not its riders, who are agents on
+     * contract (team accounts, 2026-11-30 upstream). Same shape as the vendor's. ⚠ The agency
+     * detail carries NO owner account, so the O-26 "owner suspended" line needs
+     * `GET /users/:userId` on `userId` (see `AgencyDetail`). Optional, as on the vendor.
+     */
+    team?: TeamBlock;
 }
 
 /**

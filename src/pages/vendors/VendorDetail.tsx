@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { ArrowLeft, Ban, BadgeCheck, RotateCcw, RotateCw, SlidersHorizontal } from 'lucide-react';
 
 import { Can } from '@/components/auth/Can';
@@ -35,6 +35,7 @@ import { VendorSuspensionPanel } from '@/components/vendors/VendorSuspensionPane
 import { Button } from '@/components/ui/button';
 import { ReviewsPanel } from '@/components/reviews/ReviewsPanel';
 import { AgencyClaimsPanel } from '@/components/agencies/AgencyClaimsPanel';
+import { TeamPanel } from '@/components/team/TeamPanel';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAsyncData } from '@/hooks/use-async-data';
 import { resolveTimeZone } from '@/lib/datetime';
@@ -42,6 +43,7 @@ import { ACCOUNT_READ_PERMISSIONS } from '@/services/accounts.service';
 import { getVendor } from '@/services/vendors.service';
 import { useAdmin, useCan } from '@/store';
 import { ApiError, CODE_CLIENT_INVALID_ID } from '@/types/api.types';
+import { initialTabFromState } from '@/types/team.types';
 import { vendorDisplayName, type PlatformVendor } from '@/types/vendors.types';
 import { CopyableId } from '@/components/common/CopyableId';
 
@@ -119,8 +121,11 @@ function VendorDetailScreen({ vendorId }: { vendorId: string }) {
     const admin = useAdmin();
     const can = useCan();
     const timeZone = resolveTimeZone(admin.timezone);
+    const location = useLocation();
 
-    const [tab, setTab] = useState('overview');
+    // A link may hand over `{ tab: 'team' }` in router state (a closure blocker, a person's
+    // staff seat) — never the URL, which belongs to the vendor (see the header).
+    const [tab, setTab] = useState(() => initialTabFromState(location.state, ['team']) ?? 'overview');
     const [suspending, setSuspending] = useState(false);
     const [restoring, setRestoring] = useState(false);
     const [reviewing, setReviewing] = useState(false);
@@ -299,6 +304,8 @@ function VendorDetailScreen({ vendorId }: { vendorId: string }) {
                       and cannot answer one from a status alone.
                     */}
                     <TabsTrigger value="verification">Verification</TabsTrigger>
+                    {/* Staff (team accounts) — part of this payload, so on `vendors.read`. */}
+                    <TabsTrigger value="team">Team</TabsTrigger>
                     <TabsTrigger value="catalogue">Catalogue</TabsTrigger>
                     {canSeeReviews ? <TabsTrigger value="reviews">Reviews</TabsTrigger> : null}
                     {canSeeClaims ? <TabsTrigger value="claims">Damage claims</TabsTrigger> : null}
@@ -408,6 +415,21 @@ function VendorDetailScreen({ vendorId }: { vendorId: string }) {
                                 />
                             </Can>
                         )}
+                    />
+                </TabsContent>
+
+                <TabsContent value="team">
+                    {/*
+                      O-26: the owner is this vendor's sign-in account. `account: null` (the
+                      users row is missing) is "not known", never "not suspended".
+                    */}
+                    <TeamPanel
+                        team={record.team}
+                        businessType="vendor"
+                        businessName={vendorDisplayName(record)}
+                        ownerSuspended={record.account ? record.account.status === 'suspended' : null}
+                        timeZone={timeZone}
+                        onChanged={vendor.reload}
                     />
                 </TabsContent>
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { ArrowLeft, BadgeCheck, Power, PowerOff } from 'lucide-react';
 
 import { AccountPanel } from '@/components/accounts/AccountPanel';
@@ -29,6 +29,7 @@ import { PageContainer } from '@/components/layout/PageContainer';
 import { Button } from '@/components/ui/button';
 import { ReviewsPanel } from '@/components/reviews/ReviewsPanel';
 import { AgencyClaimsPanel } from '@/components/agencies/AgencyClaimsPanel';
+import { TeamPanel } from '@/components/team/TeamPanel';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAsyncData } from '@/hooks/use-async-data';
 import { resolveTimeZone } from '@/lib/datetime';
@@ -50,6 +51,8 @@ import {
     type AgencyDetail as AgencyDetailRecord,
 } from '@/types/agencies.types';
 import type { CodRestriction } from '@/types/cod-restriction.types';
+import { initialTabFromState } from '@/types/team.types';
+import { getUser } from '@/services/users.service';
 import { CopyableId } from '@/components/common/CopyableId';
 
 const OBJECT_ID = /^[0-9a-f]{24}$/i;
@@ -130,8 +133,10 @@ function AgencyDetailScreen({ agencyId }: { agencyId: string }) {
     const admin = useAdmin();
     const can = useCan();
     const timeZone = resolveTimeZone(admin.timezone);
+    const location = useLocation();
 
-    const [tab, setTab] = useState('overview');
+    // `{ tab: 'team' }` may arrive in router state (a closure blocker, a person's staff seat).
+    const [tab, setTab] = useState(() => initialTabFromState(location.state, ['team']) ?? 'overview');
     const [reviewing, setReviewing] = useState(false);
     const [deactivating, setDeactivating] = useState(false);
     const [reactivating, setReactivating] = useState(false);
@@ -271,6 +276,8 @@ function AgencyDetailScreen({ agencyId }: { agencyId: string }) {
                 <TabsList>
                     <TabsTrigger value="overview">Overview</TabsTrigger>
                     <TabsTrigger value="verification">Verification</TabsTrigger>
+                    {/* Staff (team accounts) — part of this payload, so on `agencies.read`. */}
+                    <TabsTrigger value="team">Team</TabsTrigger>
                     <TabsTrigger value="terms">Terms</TabsTrigger>
                     <TabsTrigger value="cod">Cash on delivery</TabsTrigger>
                     {canSeeRoster ? <TabsTrigger value="roster">Roster</TabsTrigger> : null}
@@ -330,6 +337,10 @@ function AgencyDetailScreen({ agencyId }: { agencyId: string }) {
                             </Can>
                         )}
                     />
+                </TabsContent>
+
+                <TabsContent value="team">
+                    <AgencyTeamTab record={record} timeZone={timeZone} onChanged={agency.reload} />
                 </TabsContent>
 
                 <TabsContent value="terms">
@@ -446,6 +457,68 @@ function AgencyDetailScreen({ agencyId }: { agencyId: string }) {
                 onDone={(result) => reconcileCascade(result, 'reactivate')}
             />
         </PageContainer>
+    );
+}
+
+/**
+ * The agency's Team tab, and the O-26 line beside it.
+ *
+ * ⚠ **The agency detail carries no owner account** (unlike the vendor's `account`), so whether
+ * the owner is suspended — which locks out every staff session while the members still read
+ * `active` — needs `GET /users/:userId` on the agency's `userId`. It is read only when there is
+ * a team to label and the caller holds `users.read` (every tier today); otherwise, or if the
+ * read fails, the panel gets `null` — *not known* — and shows no line, never "not suspended".
+ * Radix unmounts an inactive tab, so the read is issued only when the tab is opened.
+ */
+function AgencyTeamTab({
+    record,
+    timeZone,
+    onChanged,
+}: {
+    record: AgencyDetailRecord;
+    timeZone: string;
+    onChanged: () => void;
+}) {
+    const can = useCan();
+    if (record.team && can('users.read')) {
+        return <AgencyTeamWithOwner record={record} timeZone={timeZone} onChanged={onChanged} />;
+    }
+    return (
+        <TeamPanel
+            team={record.team}
+            businessType="agency"
+            businessName={agencyDisplayName(record)}
+            ownerSuspended={null}
+            timeZone={timeZone}
+            onChanged={onChanged}
+        />
+    );
+}
+
+function AgencyTeamWithOwner({
+    record,
+    timeZone,
+    onChanged,
+}: {
+    record: AgencyDetailRecord;
+    timeZone: string;
+    onChanged: () => void;
+}) {
+    const owner = useAsyncData(`/users/${record.userId}#agency-owner`, (signal) =>
+        getUser(record.userId, { signal }),
+    );
+    return (
+        <TeamPanel
+            team={record.team}
+            businessType="agency"
+            businessName={agencyDisplayName(record)}
+            ownerSuspended={owner.data ? owner.data.status === 'suspended' : null}
+            timeZone={timeZone}
+            onChanged={() => {
+                onChanged();
+                owner.reload();
+            }}
+        />
     );
 }
 

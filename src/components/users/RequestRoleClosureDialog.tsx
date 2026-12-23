@@ -7,6 +7,7 @@ import { CircleAlert } from 'lucide-react';
 import { AuthFormError } from '@/components/auth/AuthFormError';
 import { FormField } from '@/components/common/FormField';
 import { InlineLoader } from '@/components/common/Loading';
+import { TeamTabLink } from '@/components/team/TeamPanel';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -72,6 +73,9 @@ type Refusal = { kind: 'blocked'; blockers: RoleClosureBlocker[] } | { kind: 'pe
  *   closure-requests panel on this same screen.
  * - `ROLE_CLOSURE_ROLE_NOT_HELD` (422) / `ROLE_CLOSED` (409) — this screen is
  *   stale. Close and refresh the profiles.
+ * - `team_members` (2026-11-30, O-21) is one of the blockers: the vendor / agency still has
+ *   staff. The checklist links it to the business's Team tab, where the owner's staff can be
+ *   removed one by one (`users.team.manage`).
  * - `USER_STATUS_CONFLICT` (409) — the account is suspended or closed. ⚠ The
  *   catalog's sentence for that code (*"another administrator changed this
  *   account first"*) is written for suspend/restore and is false here, so it is
@@ -103,6 +107,12 @@ export function RequestRoleClosureDialog({
 
     const name = userDisplayName(user);
     const otherRoles = user.roles.filter((held) => held !== role);
+    // Where a `team_members` blocker sends the operator: this role's business, Team tab.
+    const businessId = user.profiles.find((profile) => profile.role === role)?.id ?? null;
+    const teamPath =
+        businessId && (role === 'vendor' || role === 'agency')
+            ? `/dashboard/${role === 'vendor' ? 'vendors' : 'agencies'}/${businessId}`
+            : null;
 
     function close(next: boolean) {
         if (!next) {
@@ -208,7 +218,9 @@ export function RequestRoleClosureDialog({
                         )}
                     </FormField>
 
-                    {refusal?.kind === 'blocked' ? <BlockerChecklist blockers={refusal.blockers} /> : null}
+                    {refusal?.kind === 'blocked' ? (
+                        <BlockerChecklist blockers={refusal.blockers} teamPath={teamPath} />
+                    ) : null}
 
                     {refusal?.kind === 'pending' ? (
                         <div
@@ -256,7 +268,14 @@ export function RequestRoleClosureDialog({
  * what settles it. An unknown code renders by its raw name; an empty list (the
  * details did not arrive) still says the role is blocked.
  */
-function BlockerChecklist({ blockers }: { blockers: RoleClosureBlocker[] }) {
+function BlockerChecklist({
+    blockers,
+    teamPath,
+}: {
+    blockers: RoleClosureBlocker[];
+    /** The business's page, for the `team_members` blocker; `null` when there is none. */
+    teamPath: string | null;
+}) {
     return (
         <div
             role="alert"
@@ -290,6 +309,11 @@ function BlockerChecklist({ blockers }: { blockers: RoleClosureBlocker[] }) {
                                         {label ? (
                                             <p className="text-muted-foreground text-xs">
                                                 Settled when: {label.settle.toLowerCase()}
+                                            </p>
+                                        ) : null}
+                                        {blocker.code === 'team_members' && teamPath ? (
+                                            <p className="text-xs">
+                                                <TeamTabLink to={teamPath}>Open the team</TeamTabLink>
                                             </p>
                                         ) : null}
                                     </div>

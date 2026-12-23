@@ -328,6 +328,13 @@ const platform = {
     LISTING_REVEAL_ALREADY_REFUNDED: 'Ce déblocage a déjà été remboursé. Un remboursement ne se fait qu’une fois par déblocage.',
     LISTING_REVEAL_BLOCK_EXISTS: 'Ce client est déjà bloqué sur cette annonce.',
     LISTING_REVEAL_BLOCK_NOT_FOUND: 'Ce client n’est pas bloqué sur cette annonce ; il n’y a rien à lever.',
+
+    // Comptes d’équipe (2026-12-22).
+    TEAM_MEMBER_STATUS_CONFLICT:
+        'Ce membre de l’équipe n’est plus dans un état auquel cette action s’applique : quelqu’un l’a modifié pendant que ceci était ouvert, ou sa suspension vient du propriétaire ou de l’offre, qu’un administrateur ne peut pas lever.',
+    TEAM_SEAT_LIMIT_REACHED:
+        'L’entreprise a atteint la limite de collaborateurs de son offre ; cette personne ne peut pas revenir tant qu’une place ne se libère pas ou que l’offre n’en permet pas davantage.',
+    TEAM_MEMBER_NOT_FOUND: 'La plateforme n’a plus ce membre de l’équipe.',
 };
 
 export default platform;

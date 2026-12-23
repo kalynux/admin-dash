@@ -189,10 +189,13 @@ describe('the permission catalogue matches api-doc/admin/api/permissions.md', ()
         // ⚠ **Moved 153 → 159 on 2026-11-07** — 159 / 135 / 56 by `authz:matrix`:
         // six `catalog.listings.*` names, no new family. Five every tier, the
         // refund (`financial`) tiers 1–2.
-        expect(PERMISSION_NAMES.length).toBe(159);
+        //
+        // ⚠ **Moved 159 → 160 on 2026-12-22** — 160 / 136 / 56 by `authz:matrix`:
+        // `users.team.manage` (team accounts, `destructive`, tiers 1–2). No new family.
+        expect(PERMISSION_NAMES.length).toBe(160);
         expect(UNROUTED_PERMISSION_NAMES.length).toBe(4);
         expect(PERMISSION_FAMILIES.length).toBe(25);
-        expect(PERMISSION_NAMES.length - UNROUTED_PERMISSION_NAMES.length).toBe(155);
+        expect(PERMISSION_NAMES.length - UNROUTED_PERMISSION_NAMES.length).toBe(156);
     });
 
     /**

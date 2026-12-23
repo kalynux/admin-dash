@@ -96,3 +96,81 @@ describe('the COD pool on a vendor plan', () => {
         expect(body).not.toHaveProperty('maxCodPool');
     });
 });
+
+/**
+ * Staff seats (`maxTeamMembers`, team accounts). Never `null` (a 400), `0` = no staff, and
+ * editing it RE-TIERS every subscriber within a second — so an edit sends it only when it
+ * moved, an agent tier never shows or sends it, and the form says what saving will do.
+ */
+describe('staff seats', () => {
+    const vendorPlan = () =>
+        planFixture({ limits: { ...planFixture().limits, maxTeamMembers: 10 } });
+
+    it('shows the stored figure on a vendor plan', async () => {
+        editPlan(vendorPlan());
+        expect(await screen.findByRole('textbox', { name: /^staff seats/i })).toHaveValue('10');
+    });
+
+    it('is not sent when an unrelated field changes — saving it would re-tier everyone', async () => {
+        const { calls } = editPlan(vendorPlan());
+
+        const name = await screen.findByLabelText(/^name$/i);
+        await userEvent.clear(name);
+        await userEvent.type(name, 'Growth Plus');
+        const body = await save(calls);
+
+        expect(body.name).toBe('Growth Plus');
+        expect(body).not.toHaveProperty('maxTeamMembers');
+    });
+
+    it('is sent as a number when it changes, after saying what saving does', async () => {
+        const { calls } = editPlan(vendorPlan());
+
+        const field = await screen.findByRole('textbox', { name: /^staff seats/i });
+        await userEvent.clear(field);
+        await userEvent.type(field, '3');
+        expect(screen.getByText(/re-tiers every subscriber at once/i)).toBeInTheDocument();
+
+        const body = await save(calls);
+        expect(body.maxTeamMembers).toBe(3);
+    });
+
+    it('sends 0 — no staff — as 0, and an empty box as nothing (never null)', async () => {
+        const first = editPlan(vendorPlan());
+        const field = await screen.findByRole('textbox', { name: /^staff seats/i });
+        await userEvent.clear(field);
+        await userEvent.type(field, '0');
+        expect((await save(first.calls)).maxTeamMembers).toBe(0);
+    });
+
+    it('treats an emptied box as "leave it alone"', async () => {
+        const { calls } = editPlan(vendorPlan());
+        const field = await screen.findByRole('textbox', { name: /^staff seats/i });
+        await userEvent.clear(field);
+
+        const body = await save(calls);
+        expect(body).not.toHaveProperty('maxTeamMembers');
+    });
+
+    it('refuses a fraction or a negative number', async () => {
+        const { calls } = editPlan(vendorPlan());
+        const field = await screen.findByRole('textbox', { name: /^staff seats/i });
+        await userEvent.clear(field);
+        await userEvent.type(field, '2.5');
+        await userEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+        expect(await screen.findByText(/whole number — 0 means no staff/i)).toBeInTheDocument();
+        expect(calls.some((call) => call.method === 'PATCH')).toBe(false);
+    });
+
+    it('is neither shown nor sent on an agent plan', async () => {
+        const { calls } = editPlan(
+            agentPlanFixture({ limits: { ...agentPlanFixture().limits, maxTeamMembers: 0 } }),
+        );
+
+        await screen.findByLabelText(/^name$/i);
+        expect(screen.queryByRole('textbox', { name: /^staff seats/i })).not.toBeInTheDocument();
+        const body = await save(calls);
+        expect(body).not.toHaveProperty('maxTeamMembers');
+    });
+});
